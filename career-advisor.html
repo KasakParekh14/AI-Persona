@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>AI Multi-Persona Career Advisor Pro</title>
+<style>
+  :root{
+    --bg:#0b1020; --panel:#121933; --panel-2:#1a2247; --border:#2a3466;
+    --text:#e8ecff; --muted:#9aa3c7; --accent:#7c9cff; --accent-2:#a37cff;
+    --ok:#3ddc97; --warn:#ffb454; --err:#ff6b8a;
+    --shadow:0 10px 30px rgba(0,0,0,.35);
+    --radius:14px;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:linear-gradient(160deg,#0b1020,#0e1636 60%,#150f2e);color:var(--text);font:15px/1.55 system-ui,-apple-system,Segoe UI,Roboto,Inter,sans-serif;min-height:100vh}
+  a{color:var(--accent)}
+  header{position:sticky;top:0;z-index:10;backdrop-filter:blur(12px);background:rgba(11,16,32,.75);border-bottom:1px solid var(--border)}
+  .bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px 18px;max-width:1400px;margin:0 auto}
+  .brand{font-weight:700;letter-spacing:.3px;font-size:16px;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .bar select,.bar input,.bar button{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 12px;font:inherit}
+  .bar input{min-width:240px}
+  .bar button{cursor:pointer;transition:.15s}
+  .bar button:hover{border-color:var(--accent)}
+  .grow{flex:1}
+  main{max-width:1400px;margin:0 auto;padding:18px;display:grid;grid-template-columns:280px 1fr;gap:18px}
+  @media (max-width:900px){main{grid-template-columns:1fr}}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .sidebar h3{margin:0 0 10px;font-size:13px;text-transform:uppercase;letter-spacing:1px;color:var(--muted)}
+  .persona-list{display:flex;flex-direction:column;gap:8px}
+  .persona{display:flex;align-items:center;gap:10px;padding:10px;border:1px solid var(--border);border-radius:10px;cursor:pointer;user-select:none;transition:.15s}
+  .persona:hover{border-color:var(--accent)}
+  .persona.active{background:linear-gradient(90deg,rgba(124,156,255,.15),rgba(163,124,255,.1));border-color:var(--accent)}
+  .persona .icon{font-size:20px}
+  .persona .name{font-weight:600}
+  .persona .desc{font-size:12px;color:var(--muted)}
+  .composer{display:flex;flex-direction:column;gap:10px}
+  .composer textarea{width:100%;min-height:90px;resize:vertical;background:var(--panel-2);border:1px solid var(--border);color:var(--text);border-radius:12px;padding:12px;font:inherit}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .btn{cursor:pointer;border:1px solid var(--border);background:var(--panel-2);color:var(--text);border-radius:10px;padding:10px 14px;font-weight:600;transition:.15s}
+  .btn:hover{border-color:var(--accent)}
+  .btn.primary{background:linear-gradient(90deg,var(--accent),var(--accent-2));border:none;color:#0b1020}
+  .btn:disabled{opacity:.5;cursor:not-allowed}
+  .responses{display:flex;flex-direction:column;gap:14px;margin-top:14px}
+  .response{border:1px solid var(--border);border-radius:12px;background:var(--panel-2);overflow:hidden}
+  .response header{position:static;background:transparent;border:0;padding:12px 14px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border)}
+  .response .status{margin-left:auto;font-size:12px;color:var(--muted)}
+  .response .status.ok{color:var(--ok)}
+  .response .status.err{color:var(--err)}
+  .response .body{padding:14px;white-space:pre-wrap;word-wrap:break-word}
+  .spinner{width:14px;height:14px;border:2px solid var(--muted);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .compare,.roadmap,.followup{margin-top:18px}
+  .compare table{width:100%;border-collapse:collapse}
+  .compare th,.compare td{border:1px solid var(--border);padding:8px 10px;text-align:left;vertical-align:top;font-size:14px}
+  .compare th{background:var(--panel-2);color:var(--muted);font-weight:600}
+  .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel);border:1px solid var(--border);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);z-index:50;opacity:0;transition:.3s}
+  .toast.show{opacity:1}
+  .hint{font-size:12px;color:var(--muted)}
+  details{border:1px solid var(--border);border-radius:10px;padding:10px 12px;background:var(--panel-2)}
+  summary{cursor:pointer;font-weight:600}
+  .chat{margin-top:10px;display:flex;flex-direction:column;gap:8px}
+  .chat .msg{padding:10px;border-radius:10px;border:1px solid var(--border)}
+  .chat .user{background:rgba(124,156,255,.08)}
+  .chat .ai{background:rgba(163,124,255,.06);white-space:pre-wrap}
+  .chat form{display:flex;gap:8px;margin-top:8px}
+  .chat input{flex:1;background:var(--panel);border:1px solid var(--border);color:var(--text);border-radius:10px;padding:9px 12px;font:inherit}
+</style>
+</head>
+<body>
+<header>
+  <div class="bar">
+    <div class="brand">🧭 AI Multi-Persona Career Advisor Pro</div>
+    <span class="grow"></span>
+    <select id="provider" title="Provider">
+      <option value="gemini">Gemini</option>
+      <option value="openai">OpenAI</option>
+    </select>
+    <select id="model" title="Model"></select>
+    <input id="apiKey" type="password" placeholder="Paste API key (stored locally)" autocomplete="off" />
+    <button id="saveKey" class="btn">💾 Save</button>
+    <button id="clearKey" class="btn" title="Clear stored key">🗑️</button>
+  </div>
+</header>
+
+<main>
+  <aside class="card sidebar">
+    <h3>Personas</h3>
+    <div id="personas" class="persona-list"></div>
+    <p class="hint" style="margin-top:12px">Select one or more. Responses are generated <b>one by one</b>.</p>
+  </aside>
+
+  <section>
+    <div class="card composer">
+      <label for="question"><b>Your career question</b></label>
+      <textarea id="question" placeholder="e.g. Should I transition from marketing to product management at 30?"></textarea>
+      <div class="row">
+        <button id="ask" class="btn primary">🚀 Ask AI</button>
+        <button id="stop" class="btn" disabled>⏹ Stop</button>
+        <button id="clear" class="btn">🧹 Clear</button>
+        <span class="grow"></span>
+        <span id="progress" class="hint"></span>
+      </div>
+    </div>
+
+    <div id="responses" class="responses"></div>
+
+    <div id="compareWrap" class="compare card" style="display:none">
+      <h3 style="margin-top:0">🔍 Comparison of perspectives</h3>
+      <div id="compare"></div>
+    </div>
+
+    <div id="roadmapWrap" class="roadmap card" style="display:none">
+      <h3 style="margin-top:0">🗺️ Personalized Career Roadmap</h3>
+      <div id="roadmap" style="white-space:pre-wrap"></div>
+    </div>
+
+    <div id="followupWrap" class="followup card" style="display:none">
+      <h3 style="margin-top:0">💬 Follow-up Conversation</h3>
+      <div id="chat" class="chat"></div>
+      <form id="chatForm">
+        <input id="chatInput" placeholder="Ask a follow-up question..." />
+        <button class="btn primary" type="submit">Send</button>
+      </form>
+    </div>
+  </section>
+</main>
+
+<div id="toast" class="toast"></div>
+
+<script>
+/* ============================================================
+ * AI Multi-Persona Career Advisor Pro
+ * Single-file app. Sequential per-persona generation.
+ * ============================================================ */
+(() => {
+  "use strict";
+
+  // ---------- Config ----------
+  const PERSONAS = [
+    { id:"coach",     icon:"🎯", name:"Career Coach",      desc:"Motivational, action-oriented",
+      system:"You are an experienced career coach. Give motivational, empathetic, action-oriented career advice with clear next steps." },
+    { id:"recruiter", icon:"🧑‍💼", name:"Senior Recruiter",  desc:"Hiring-market realities",
+      system:"You are a senior technical/industry recruiter. Advise based on real hiring-market signals, resume/interview realities, and what hiring managers look for." },
+    { id:"psych",     icon:"🧠", name:"Psychologist",       desc:"Mindset & motivation",
+      system:"You are an occupational psychologist. Analyze mindset, motivation, values, cognitive biases, and personal strengths in career decisions." },
+    { id:"industry",  icon:"🏭", name:"Industry Expert",    desc:"Domain trends & outlook",
+      system:"You are a senior industry expert. Provide domain-specific market trends, salary bands, growth outlook, and industry-shifting forces relevant to the question." },
+    { id:"entre",     icon:"🚀", name:"Entrepreneur",       desc:"Risk, ownership, upside",
+      system:"You are a serial entrepreneur. Frame the answer through risk, ownership, opportunity cost, and asymmetric upside/downside." },
+    { id:"mentor",    icon:"🧙", name:"Wise Mentor",        desc:"Long-term wisdom",
+      system:"You are a wise, seasoned mentor. Focus on long-term wisdom, life-work balance, and durable principles over hype." },
+  ];
+
+  const MODELS = {
+    gemini: [
+      { id:"gemini-2.0-flash",       label:"gemini-2.0-flash (fast)" },
+      { id:"gemini-1.5-flash",       label:"gemini-1.5-flash" },
+      { id:"gemini-1.5-pro",         label:"gemini-1.5-pro" },
+    ],
+    openai: [
+      { id:"gpt-4o-mini",            label:"gpt-4o-mini (fast)" },
+      { id:"gpt-4o",                 label:"gpt-4o" },
+      { id:"gpt-4-turbo",            label:"gpt-4-turbo" },
+    ],
+  };
+
+  const LS = {
+    key: p => `cap.key.${p}`,
+    provider: "cap.provider",
+    model: p => `cap.model.${p}`,
+    personas: "cap.personas",
+  };
+
+  // ---------- DOM refs ----------
+  const $ = id => document.getElementById(id);
+  const providerSel = $("provider");
+  const modelSel    = $("model");
+  const apiKeyIn    = $("apiKey");
+  const personasEl  = $("personas");
+  const responsesEl = $("responses");
+  const askBtn      = $("ask");
+  const stopBtn     = $("stop");
+  const clearBtn    = $("clear");
+  const questionEl  = $("question");
+  const progressEl  = $("progress");
+  const compareWrap = $("compareWrap");
+  const compareEl   = $("compare");
+  const roadmapWrap = $("roadmapWrap");
+  const roadmapEl   = $("roadmap");
+  const followupWrap= $("followupWrap");
+  const chatEl      = $("chat");
+  const chatForm    = $("chatForm");
+  const chatInput   = $("chatInput");
+  const toastEl     = $("toast");
+
+  let selectedPersonas = new Set(JSON.parse(localStorage.getItem(LS.personas) || '["coach","recruiter","psych"]'));
+  let abortCtrl = null;
+  let lastResults = []; // [{persona, text}]
+  let lastQuestion = "";
+  let chatHistory = [];
+
+  // ---------- Utils ----------
+  const toast = (msg, ms=2600) => {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(()=>toastEl.classList.remove("show"), ms);
+  };
+  const escapeHtml = s => s.replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+  // ---------- Render personas ----------
+  function renderPersonas(){
+    personasEl.innerHTML = "";
+    PERSONAS.forEach(p => {
+      const div = document.createElement("div");
+      div.className = "persona" + (selectedPersonas.has(p.id) ? " active":"");
+      div.innerHTML = `<div class="icon">${p.icon}</div>
+        <div><div class="name">${p.name}</div><div class="desc">${p.desc}</div></div>`;
+      div.onclick = () => {
+        if (selectedPersonas.has(p.id)) selectedPersonas.delete(p.id);
+        else selectedPersonas.add(p.id);
+        localStorage.setItem(LS.personas, JSON.stringify([...selectedPersonas]));
+        renderPersonas();
+      };
+      personasEl.appendChild(div);
+    });
+  }
+
+  // ---------- Provider/model UI ----------
+  function renderModels(){
+    const p = providerSel.value;
+    modelSel.innerHTML = MODELS[p].map(m=>`<option value="${m.id}">${m.label}</option>`).join("");
+    const saved = localStorage.getItem(LS.model(p));
+    if (saved) modelSel.value = saved;
+    apiKeyIn.value = localStorage.getItem(LS.key(p)) || "";
+  }
+  providerSel.onchange = () => {
+    localStorage.setItem(LS.provider, providerSel.value);
+    renderModels();
+  };
+  modelSel.onchange = () => localStorage.setItem(LS.model(providerSel.value), modelSel.value);
+  $("saveKey").onclick = () => {
+    const v = apiKeyIn.value.trim();
+    if (!v) return toast("Enter an API key first");
+    localStorage.setItem(LS.key(providerSel.value), v);
+    toast("Key saved locally ✓");
+  };
+  $("clearKey").onclick = () => {
+    localStorage.removeItem(LS.key(providerSel.value));
+    apiKeyIn.value = "";
+    toast("Key cleared");
+  };
+
+  // ---------- LLM calls ----------
+  async function callLLM({ system, user, signal }) {
+    const provider = providerSel.value;
+    const model = modelSel.value;
+    const key = localStorage.getItem(LS.key(provider)) || apiKeyIn.value.trim();
+    if (!key) throw new Error(`Missing ${provider} API key. Paste it in the top bar.`);
+
+    if (provider === "gemini") {
+      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(key)}`;
+      const body = {
+        systemInstruction: { role:"system", parts:[{ text: system }] },
+        contents: [{ role:"user", parts:[{ text: user }] }],
+        generationConfig: { temperature: 0.8, maxOutputTokens: 1200 },
+      };
+      const r = await fetch(url, { method:"POST", headers:{ "content-type":"application/json" }, body: JSON.stringify(body), signal });
+      if (!r.ok) throw new Error(`Gemini ${r.status}: ${await r.text()}`);
+      const j = await r.json();
+      const text = j?.candidates?.[0]?.content?.parts?.map(p=>p.text).filter(Boolean).join("\n") || "";
+      if (!text) throw new Error("Empty response from Gemini");
+      return text.trim();
+    }
+
+    // OpenAI
+    const r = await fetch("https://api.openai.com/v1/chat/completions", {
+      method:"POST",
+      headers:{ "content-type":"application/json", "authorization":`Bearer ${key}` },
+      body: JSON.stringify({
+        model,
+        temperature: 0.8,
+        max_tokens: 1200,
+        messages: [
+          { role:"system", content: system },
+          { role:"user",   content: user   },
+        ],
+      }),
+      signal,
+    });
+    if (!r.ok) throw new Error(`OpenAI ${r.status}: ${await r.text()}`);
+    const j = await r.json();
+    const text = j?.choices?.[0]?.message?.content || "";
+    if (!text) throw new Error("Empty response from OpenAI");
+    return text.trim();
+  }
+
+  // ---------- Response cards ----------
+  function newResponseCard(persona){
+    const wrap = document.createElement("div");
+    wrap.className = "response";
+    wrap.innerHTML = `
+      <header>
+        <span style="font-size:20px">${persona.icon}</span>
+        <b>${persona.name}</b>
+        <span class="hint">— ${persona.desc}</span>
+        <span class="status"><span class="spinner"></span> Waiting…</span>
+      </header>
+      <div class="body">…</div>`;
+    responsesEl.appendChild(wrap);
+    return {
+      root: wrap,
+      status: wrap.querySelector(".status"),
+      body: wrap.querySelector(".body"),
+    };
+  }
+
+  // ---------- Ask flow (sequential) ----------
+  askBtn.onclick = async () => {
+    const q = questionEl.value.trim();
+    if (!q) return toast("Type a question first");
+    if (selectedPersonas.size === 0) return toast("Select at least one persona");
+
+    // reset
+    responsesEl.innerHTML = "";
+    compareWrap.style.display = "none";
+    roadmapWrap.style.display = "none";
+    followupWrap.style.display = "none";
+    chatEl.innerHTML = "";
+    chatHistory = [];
+    lastResults = [];
+    lastQuestion = q;
+
+    const chosen = PERSONAS.filter(p => selectedPersonas.has(p.id));
+    const cards = chosen.map(newResponseCard);
+
+    askBtn.disabled = true;
+    stopBtn.disabled = false;
+    abortCtrl = new AbortController();
+
+    try {
+      // SEQUENTIAL: one persona at a time
+      for (let i = 0; i < chosen.length; i++) {
+        const persona = chosen[i];
+        const card = cards[i];
+        progressEl.textContent = `Generating ${i+1}/${chosen.length} — ${persona.name}…`;
+        card.status.innerHTML = `<span class="spinner"></span> Thinking…`;
+        card.body.textContent = "";
+        try {
+          const text = await callLLM({
+            system: persona.system,
+            user: `Career question:\n"""${q}"""\n\nAnswer from your persona's perspective. Be specific, structured (use short headings or bullets), and actionable. Keep it under ~350 words.`,
+            signal: abortCtrl.signal,
+          });
+          card.body.textContent = text;
+          card.status.textContent = "✓ Done";
+          card.status.className = "status ok";
+          lastResults.push({ persona, text });
+        } catch (err) {
+          if (err.name === "AbortError") {
+            card.status.textContent = "Stopped";
+            card.status.className = "status err";
+            throw err;
+          }
+          card.status.textContent = "Error";
+          card.status.className = "status err";
+          card.body.textContent = String(err.message || err);
+        }
+      }
+      progressEl.textContent = "";
+
+      if (lastResults.length >= 2) await renderComparison();
+      if (lastResults.length >= 1) await renderRoadmap();
+      followupWrap.style.display = "block";
+    } catch (err) {
+      if (err.name !== "AbortError") toast(err.message || String(err));
+      progressEl.textContent = err.name === "AbortError" ? "Stopped." : "Failed.";
+    } finally {
+      askBtn.disabled = false;
+      stopBtn.disabled = true;
+      abortCtrl = null;
+    }
+  };
+
+  stopBtn.onclick = () => { if (abortCtrl) abortCtrl.abort(); };
+  clearBtn.onclick = () => {
+    questionEl.value = "";
+    responsesEl.innerHTML = "";
+    compareWrap.style.display = "none";
+    roadmapWrap.style.display = "none";
+    followupWrap.style.display = "none";
+    progressEl.textContent = "";
+  };
+
+  // ---------- Comparison ----------
+  async function renderComparison(){
+    compareWrap.style.display = "block";
+    compareEl.innerHTML = `<p class="hint"><span class="spinner"></span> Comparing perspectives…</p>`;
+    const bundle = lastResults.map(r => `## ${r.persona.name}\n${r.text}`).join("\n\n");
+    try {
+      const text = await callLLM({
+        system: "You are an analyst. Compare multiple career-advice perspectives and return a concise Markdown table with columns: Persona | Key Advice | Main Assumption | Risk/Blind Spot. Follow the table with a 2-3 sentence synthesis titled 'Synthesis'.",
+        user: `Question: ${lastQuestion}\n\nPerspectives:\n${bundle}`,
+        signal: new AbortController().signal,
+      });
+      compareEl.innerHTML = mdToHtml(text);
+    } catch (e) {
+      compareEl.innerHTML = `<p class="hint" style="color:var(--err)">Comparison failed: ${escapeHtml(e.message)}</p>`;
+    }
+  }
+
+  // ---------- Roadmap ----------
+  async function renderRoadmap(){
+    roadmapWrap.style.display = "block";
+    roadmapEl.innerHTML = `<span class="spinner"></span> Building your roadmap…`;
+    const bundle = lastResults.map(r => `## ${r.persona.name}\n${r.text}`).join("\n\n");
+    try {
+      const text = await callLLM({
+        system: "You are a career strategist. Produce a personalized, realistic career roadmap in Markdown with sections: 30 Days, 90 Days, 6 Months, 12 Months, 2-3 Years. Each section: 3-5 bullet actions + one key metric of progress. End with 'Risks & Mitigations'.",
+        user: `User question: ${lastQuestion}\n\nSynthesize the advisors' perspectives below into ONE coherent roadmap.\n\n${bundle}`,
+        signal: new AbortController().signal,
+      });
+      roadmapEl.innerHTML = mdToHtml(text);
+    } catch (e) {
+      roadmapEl.innerHTML = `<span style="color:var(--err)">Roadmap failed: ${escapeHtml(e.message)}</span>`;
+    }
+  }
+
+  // ---------- Follow-up chat ----------
+  chatForm.onsubmit = async (e) => {
+    e.preventDefault();
+    const q = chatInput.value.trim();
+    if (!q) return;
+    chatInput.value = "";
+    appendChat("user", q);
+    chatHistory.push({ role:"user", content:q });
+
+    const aiMsg = appendChat("ai", "…");
+    try {
+      const context = lastResults.map(r=>`## ${r.persona.name}\n${r.text}`).join("\n\n");
+      const priorTurns = chatHistory.slice(-8).map(m=>`${m.role.toUpperCase()}: ${m.content}`).join("\n");
+      const text = await callLLM({
+        system: "You are a synthesizing career advisor. Use the prior multi-persona analysis as context. Be concise, specific, and actionable.",
+        user: `Original question: ${lastQuestion}\n\nAdvisor perspectives:\n${context}\n\nConversation so far:\n${priorTurns}\n\nAnswer the latest user question.`,
+        signal: new AbortController().signal,
+      });
+      aiMsg.textContent = text;
+      chatHistory.push({ role:"assistant", content:text });
+    } catch (err) {
+      aiMsg.textContent = "Error: " + (err.message || err);
+    }
+  };
+  function appendChat(role, text){
+    const d = document.createElement("div");
+    d.className = "msg " + (role==="user"?"user":"ai");
+    d.textContent = text;
+    chatEl.appendChild(d);
+    chatEl.scrollTop = chatEl.scrollHeight;
+    return d;
+  }
+
+  // ---------- Minimal Markdown -> HTML ----------
+  function mdToHtml(md){
+    // Very small subset: tables, headings, bullets, bold, inline code.
+    const lines = md.split(/\r?\n/);
+    let html = "", inTable=false, tableRows=[], inList=false;
+    const flushList=()=>{ if(inList){ html+="</ul>"; inList=false; } };
+    const flushTable=()=>{
+      if(!inTable) return;
+      const [head, , ...rows] = tableRows;
+      const th = head.split("|").slice(1,-1).map(s=>`<th>${inline(s.trim())}</th>`).join("");
+      const trs = rows.map(r=>"<tr>"+r.split("|").slice(1,-1).map(s=>`<td>${inline(s.trim())}</td>`).join("")+"</tr>").join("");
+      html += `<table><thead><tr>${th}</tr></thead><tbody>${trs}</tbody></table>`;
+      inTable=false; tableRows=[];
+    };
+    function inline(s){
+      return escapeHtml(s)
+        .replace(/\*\*(.+?)\*\*/g,"<b>$1</b>")
+        .replace(/\*(.+?)\*/g,"<i>$1</i>")
+        .replace(/`([^`]+)`/g,"<code>$1</code>");
+    }
+    for (const raw of lines){
+      const line = raw.trimEnd();
+      if (/^\s*\|.*\|\s*$/.test(line)){
+        inTable = true; tableRows.push(line); flushList(); continue;
+      } else if (inTable){ flushTable(); }
+
+      if (/^###\s+/.test(line)){ flushList(); html += `<h4>${inline(line.replace(/^###\s+/,""))}</h4>`; }
+      else if (/^##\s+/.test(line)){ flushList(); html += `<h3>${inline(line.replace(/^##\s+/,""))}</h3>`; }
+      else if (/^#\s+/.test(line)){ flushList(); html += `<h2>${inline(line.replace(/^#\s+/,""))}</h2>`; }
+      else if (/^\s*[-*]\s+/.test(line)){
+        if(!inList){ html+="<ul>"; inList=true; }
+        html += `<li>${inline(line.replace(/^\s*[-*]\s+/,""))}</li>`;
+      }
+      else if (line === ""){ flushList(); html += ""; }
+      else { flushList(); html += `<p>${inline(line)}</p>`; }
+    }
+    flushList(); flushTable();
+    return html;
+  }
+
+  // ---------- Init ----------
+  providerSel.value = localStorage.getItem(LS.provider) || "gemini";
+  renderModels();
+  renderPersonas();
+})();
+</script>
+</body>
+</html>
